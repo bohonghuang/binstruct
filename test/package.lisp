@@ -223,9 +223,9 @@
 (defun float= (a b)
   (etypecase (cons a b)
     ((cons single-float single-float)
-     (= (float-features:single-float-bits a) (float-features:single-float-bits b)))
+     (= (binstruct::float-ieee754-float-bits a 8 23) (binstruct::float-ieee754-float-bits b 8 23)))
     ((cons double-float double-float)
-     (= (float-features:double-float-bits a) (float-features:double-float-bits b)))))
+     (= (binstruct::float-ieee754-float-bits a 11 52) (binstruct::float-ieee754-float-bits b 11 52)))))
 
 (defbinstruct standard-float-struct ()
   (a 0.0s0 :type single-float)

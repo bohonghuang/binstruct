@@ -1,7 +1,7 @@
 (in-package #:binstruct)
 
-(declaim (ftype (function (single-float (mod 32) (mod 32)) (values (unsigned-byte 32))) single-float->ieee754-float-bits))
-(defun single-float->ieee754-float-bits (float e f)
+(declaim (ftype (function (single-float (mod 32) (mod 32)) (values (unsigned-byte 32))) single-float-ieee754-float-bits))
+(defun single-float-ieee754-float-bits (float e f)
   (cond
     ((float-features:float-nan-p float)
      (logior (ash (ldb (byte 1 31) (float-features:single-float-bits float)) (+ e f))
@@ -27,8 +27,8 @@
                              (ash ieee-exp f)
                              fraction))))))))))
 
-(declaim (ftype (function (double-float (mod 64) (mod 64)) (values (unsigned-byte 64))) double-float->ieee754-float-bits))
-(defun double-float->ieee754-float-bits (float e f)
+(declaim (ftype (function (double-float (mod 64) (mod 64)) (values (unsigned-byte 64))) double-float-ieee754-float-bits))
+(defun double-float-ieee754-float-bits (float e f)
   (cond
     ((float-features:float-nan-p float)
      (logior (ash (ldb (byte 1 63) (float-features:double-float-bits float)) (+ e f))
@@ -54,16 +54,16 @@
                              (ash ieee-exp f)
                              fraction))))))))))
 
-(defun float->ieee754-float-bits (float e f)
+(defun float-ieee754-float-bits (float e f)
   (cond
-    ((and (= e 8) (= f 23)) (float-features:single-float-bits float))
-    ((and (= e 11) (= f 52)) (float-features:double-float-bits float))
-    ((<= (+ 1 e f) 32) (single-float->ieee754-float-bits float e f))
-    (t (double-float->ieee754-float-bits float e f))))
+    ((and #.(ignore-errors (float-features:single-float-bits 0.0s0)) (= e 8) (= f 23)) (float-features:single-float-bits float))
+    ((and #.(ignore-errors (float-features:double-float-bits 0.0d0)) (= e 11) (= f 52)) (float-features:double-float-bits float))
+    ((<= (+ 1 e f) 32) (single-float-ieee754-float-bits float e f))
+    (t (double-float-ieee754-float-bits float e f))))
 
 (defmethod expand-writer-type-expr ((name (eql 'ieee754-float)) &rest args)
   (destructuring-bind (e f) args
-    (let ((*value* `(float->ieee754-float-bits ,*value* ,e ,f)))
+    (let ((*value* `(float-ieee754-float-bits ,*value* ,e ,f)))
       (expand-writer-type `(unsigned-byte ,(+ 1 e f))))))
 
 (defmethod expand-writer-type-expr ((name (eql 'single-float)) &rest args)
