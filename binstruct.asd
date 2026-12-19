@@ -53,7 +53,8 @@
                                             :depends-on ("base"))))
                              (:module "map"
                               :components ((:file "reader")
-                                           (:file "writer")))
+                                           (:file "writer")
+                                           (:file "macro" :depends-on ("reader" "writer"))))
                              (:module "list"
                               :components ((:file "reader")
                                            (:file "writer"))))

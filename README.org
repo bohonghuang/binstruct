@@ -30,13 +30,13 @@ Here is a skeleton example that demonstrates the power of Binstruct:
 
   (use-package :binstruct)
 
-  (defbinenum (version (:type (unsigned-byte 3))) ()
+  (defbinenum version
     v1 (v2 #x01))
 
   (defbinstruct header ()
     (nil #.(coerce "BST" 'simple-base-string) :type (satisfies (simple-base-string 3))) ; magic validation (fixed-length string)
     (compressed nil :type (boolean (unsigned-byte 1)))                                  ; boolean        ╮
-    (version 'v1 :type version)                                                         ; enum           │ bitfield
+    (version 'v1 :type (version (unsigned-byte 3)))                                     ; enum           │ bitfield
     (reserved 0 :type (signed-byte 4)))                                                 ; signed integer ╯
 
   (defbinstruct chunk ()

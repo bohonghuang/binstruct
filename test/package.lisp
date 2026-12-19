@@ -68,7 +68,7 @@
     (#(#xFF #xFF #xFF #xFF #xFF #xFF #xFF #xFF #xFF #xFF #xFF #xFF #xFF #xFF #xFF #xFF)
       (make-bigint-struct :a (1- (expt 2 128))))))
 
-(defbinenum (big-endian-test-enum (:type (unsigned-byte 16))) ()
+(defbinenum big-endian-test-enum
   alpha (beta #x1234) gamma)
 
 (defbinstruct (big-endian-struct (:endian :big)) ()
@@ -80,7 +80,7 @@
   (f 0 :type (signed-byte 16))
   (g 0 :type (signed-byte 32))
   (h 0 :type (signed-byte 64))
-  (i 'alpha :type big-endian-test-enum))
+  (i 'alpha :type (big-endian-test-enum (unsigned-byte 16))))
 
 (define-test big-endian :parent suite
   (is-rw-equalp (big-endian-struct)
@@ -104,10 +104,10 @@
        :h -1
        :i 'beta))))
 
-(defbinenum (big-endian-enum (:type (unsigned-byte 16)) (:endian :big)) ()
+(defbinenum (big-endian-enum (unsigned-byte 16))
   alpha (beta #x1234) gamma)
 
-(defbinstruct big-endian-enum-struct ()
+(defbinstruct (big-endian-enum-struct (:endian :big)) ()
   (value 'alpha :type big-endian-enum))
 
 (define-test big-endian-enum :parent suite
@@ -129,29 +129,29 @@
     (#(#b10011101 #b10010001 #b00000001 #b0000000 #b11111111)
       (make-bitfield-struct :a t :b 0 :c 3 :d 9 :e -111 :f -32768 :g 127))))
 
-(defbinenum (word-bitfield-byte (:type (unsigned-byte 8))) ()
+(defbinenum word-bitfield-byte
   (byte-value #xC2))
 
-(defbinenum (word-bitfield-word (:type (unsigned-byte 32)) (:alignment 4)) ()
+(defbinenum word-bitfield-word
   (word-value #x98765432))
 
 (defbinstruct (word-bitfield-struct (:alignment 4)) ()
   (a nil :type (boolean bit))
   (b 0 :type (unsigned-byte 7))
-  (c 'byte-value :type word-bitfield-byte)
+  (c 'byte-value :type (word-bitfield-byte (unsigned-byte 8)))
   (d 0 :type (unsigned-byte 16))
   (e 0 :type (unsigned-byte 8))
   (f 0 :type (unsigned-byte 24))
-  (g 'word-value :type word-bitfield-word))
+  (g 'word-value :type (word-bitfield-word (unsigned-byte 32))))
 
 (defbinstruct (big-endian-word-bitfield-struct (:endian :big) (:alignment 4)) ()
   (a nil :type (boolean bit))
   (b 0 :type (unsigned-byte 7))
-  (c 'byte-value :type word-bitfield-byte)
+  (c 'byte-value :type (word-bitfield-byte (unsigned-byte 8)))
   (d 0 :type (unsigned-byte 16))
   (e 0 :type (unsigned-byte 8))
   (f 0 :type (unsigned-byte 24))
-  (g 'word-value :type word-bitfield-word))
+  (g 'word-value :type (word-bitfield-word (unsigned-byte 32))))
 
 (define-test word-bit-field :parent suite
   (is-rw-equalp (word-bitfield-struct)
@@ -399,18 +399,22 @@
        :array (make-array 3 :element-type 'byte-array
                             :initial-contents (list (coerce '(1 2 3 4) 'byte-array) (coerce '(5 6 7 8) 'byte-array) (coerce '(9 10 11 12) 'byte-array)))))))
 
-(defbinenum (enum-struct-enum (:type (unsigned-byte 8))) ()
-  a (b 1) c)
+(defbinenum enum-struct-enum
+  (a #x01)
+  b c)
 
 (defbinstruct enum-struct ()
-  (value 'a :type enum-struct-enum))
+  (value 'a :type (enum-struct-enum (unsigned-byte 3)))
+  (flags 0 :type (unsigned-byte 5)))
 
 (define-test enum :parent suite
   (is-rw-equalp (enum-struct)
-    (#(1) (make-enum-struct :value 'b))))
+    (#(#xA9) (make-enum-struct :value 'a :flags #x15))
+    (#(#xAA) (make-enum-struct :value 'b :flags #x15))
+    (#(#xAB) (make-enum-struct :value 'c :flags #x15))))
 
 (defbinstruct tagged-union-struct ()
-  (tag 'b :type enum-struct-enum)
+  (tag 'b :type (enum-struct-enum (unsigned-byte 8)))
   (data 0 :type (ecase tag
                   (a (simple-base-string 4))
                   (b (unsigned-byte 8))
@@ -418,9 +422,9 @@
 
 (define-test tagged-union :parent suite
   (is-rw-equalp (tagged-union-struct)
-    (#(0 116 101 115 116) (make-tagged-union-struct :tag 'a :data (coerce "test" 'simple-base-string)))
-    (#(1 42) (make-tagged-union-struct :tag 'b :data 42))
-    (#(2 1 2 3 4) (make-tagged-union-struct :tag 'c :data (make-array 4 :element-type '(unsigned-byte 8) :initial-contents '(1 2 3 4))))))
+    (#(1 116 101 115 116) (make-tagged-union-struct :tag 'a :data (coerce "test" 'simple-base-string)))
+    (#(2 42) (make-tagged-union-struct :tag 'b :data 42))
+    (#(3 1 2 3 4) (make-tagged-union-struct :tag 'c :data (make-array 4 :element-type '(unsigned-byte 8) :initial-contents '(1 2 3 4))))))
 
 (defbinstruct peek-struct ()
   (a 0 :type (peek (unsigned-byte 8)))
@@ -642,8 +646,8 @@
       (make-parametric-type-struct
        :body (make-array 4 :element-type '(unsigned-byte 4) :initial-contents '(1 2 3 4))
        :size 2)))
-  (is-rw-equalp (parametric-type-struct (enum-struct-enum))
-    (#(#x01)
+  (is-rw-equalp (parametric-type-struct (enum-struct-enum (unsigned-byte 8)))
+    (#(#x02)
       (make-parametric-type-struct :body 'b :size 1)))
   (is-rw-equalp (parametric-type-struct (basic-struct))
     (#(#xFF #xFF #xFF #x00 #xFF #xFF #xFF #xFF)
