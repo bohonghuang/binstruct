@@ -1,54 +1,5 @@
 (in-package #:binstruct)
 
-(defmacro defbinenum (name-and-options lambda-list &body fields)
-  (destructuring-bind (name &rest options &aux (*package* (symbol-package name))) (ensure-list name-and-options)
-    (destructuring-bind (&key
-                           (type '(unsigned-byte 32))
-                           (endian +endian-default+ endianp)
-                           (alignment +alignment-default+ alignmentp)
-                         &allow-other-keys
-                         &aux
-                           (*endian* endian)
-                           (*alignment* alignment))
-        (mappend #'identity options)
-      (let ((pack (symbolicate name '#:- 'integer))
-            (unpack (symbolicate 'integer '#:- name))
-            (fields (loop :for field :in fields
-                          :for (name value) := (ensure-list field)
-                          :for integer := (or value 0) :then (or value (1+ integer))
-                          :collect (list name integer))))
-        (with-gensyms (value)
-          `(progn
-             (deftype ,name ()
-               '(member . ,(mapcar #'first fields)))
-             (declaim (ftype (function (,name) (values ,type)) ,pack))
-             (defun ,pack (,value)
-               (ecase ,value . ,(loop :for (name value) :in fields
-                                      :collect `(,name ',value))))
-             (declaim (ftype (function (,type) (values ,name)) ,unpack))
-             (defun ,unpack (,value)
-               (ecase ,value . ,(loop :for (name value) :in fields
-                                      :collect `(,value ',name))))
-             (defparser ,name ,lambda-list
-               (for ((,value ,(handler-bind ((partial-byte-error (lambda (c) (declare (ignore c)) (invoke-restart 'pad))))
-                                (expand-reader-type-unit type))))
-                 (,unpack ,value)))
-             ,(let ((reader-type-expander (symbolicate '#:type-of- (parsonic::parser-name-symbol name)))
-                    (writer-type-expander (symbolicate '#:type-of- (emitter-name-symbol name))))
-                `(eval-when (:compile-toplevel :load-toplevel :execute)
-                   (defun ,reader-type-expander ,lambda-list
-                     `(for ((,',value ,(let ,(append (when endianp `((*endian* ,endian)))
-                                                     (when alignmentp `((*alignment* ,alignment))))
-                                         (expand-reader-type ',type))))
-                        (,',unpack ,',value)))
-                   (defun ,writer-type-expander ,lambda-list
-                     (let ((*value* `(,',pack ,,'*value*))
-                           . ,(append (when endianp `((*endian* ,endian)))
-                                      (when alignmentp `((*alignment* ,alignment)))))
-                       (expand-writer-type ',type)))
-                   (setf (get ',name 'expand-reader-type-expr) #',reader-type-expander
-                         (get ',name 'expand-writer-type-expr) #',writer-type-expander)))))))))
-
 (defmacro defbinstruct (name-and-options lambda-list &rest slots)
   (destructuring-bind (name &rest options &aux (*package* (symbol-package name))) (ensure-list name-and-options)
     (with-gensyms (next self null result)
