@@ -21,19 +21,17 @@
            (emitter-output-byte output (logior #b10000000 (ldb (byte 6 0) code)))))))
 
 (declaim (ftype (function (emitter-output simple-string &optional non-negative-fixnum)) emit-simple-string))
-(defun emit-simple-string (output string &optional (length 0))
-  (loop :for char :of-type character :across string :do (emit-utf-8-character output char))
-  (loop :repeat (- length (length string)) :do (emit-utf-8-character output #\Null)))
+(defun emit-simple-string (output string &optional (length (length string)))
+  (loop :initially (assert (= (length string) length))
+        :for i :of-type non-negative-fixnum :below length
+        :do (emit-utf-8-character output (aref string i))))
 
 (defmethod expand-writer-type-expr ((name (eql 'simple-string)) &rest args)
   (destructuring-bind (&optional (length '*)) args
     (once-only (*value*)
-      `(emit-simple-string
-        ,*output*
-        ,*value*
-        ,(case length
-           (* `(1+ (length ,*value*)))
-           (t length))))))
+      (case length
+        (* `(progn (emit-simple-string ,*output* ,*value*) (emitter-output-byte ,*output* 0)))
+        (t `(emit-simple-string ,*output* ,*value* ,length))))))
 
 (defmethod expand-writer-type-expr ((name (eql 'character)) &rest args)
   (declare (ignore args))

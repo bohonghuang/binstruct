@@ -174,7 +174,12 @@
       (make-base-string-struct
        :length 4
        :fixed-length (coerce "1234" 'simple-base-string)
-       :zero-terminated (coerce "0000" 'simple-base-string)))))
+       :zero-terminated (coerce "0000" 'simple-base-string)))
+    (#(4 0 0 0 65 0 66 0 67 0)
+      (make-base-string-struct
+       :length 4
+       :fixed-length (map 'simple-base-string #'code-char '(65 0 66 0))
+       :zero-terminated (coerce "C" 'simple-base-string)))))
 
 (defbinstruct utf-8-string-struct ()
   (length 0 :type (unsigned-byte 32))
