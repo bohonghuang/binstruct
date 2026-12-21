@@ -3,7 +3,9 @@
 (defun lisp-type-default-value (type)
   (destructuring-case (ensure-list type)
     ((or &rest args)
-     (lisp-type-default-value (first args)))
+     (loop :for arg :in args
+           :do (ignore-errors (return (lisp-type-default-value arg)))
+           :finally (error "Cannot determine a default value for type ~S." type)))
     ((t &rest args)
      (eswitch (type :test #'subtypep)
        ('integer 0)
@@ -14,16 +16,19 @@
         (destructuring-bind (car cdr) args
           `(load-time-value (cons ,(lisp-type-default-value car) ,(lisp-type-default-value cdr)))))
        ('base-string
-        (destructuring-bind (&optional (length '*)) args
-          (make-array (case length (* 0) (t length)) :element-type 'base-char)))
-       ('string "")
+        (make-array
+         #1=(let ((dimension (car (ensure-list (lastcar args)))))
+              (etypecase dimension
+                ((or (eql *) null) 0)
+                (non-negative-integer dimension)))
+         :element-type 'base-char))
+       ('string
+        (make-array #1# :element-type 'character))
        ('vector
         (destructuring-bind (element-type (length)) args
           (make-array (case length (* 0) (t length)) :element-type element-type)))
        ('structure-object
-        (let ((constructor (find-symbol (format nil "~A-~A" '#:make type) (symbol-package type))))
-          (assert (fboundp constructor))
-          `(load-time-value (,constructor))))))))
+        `(load-time-value (allocate-instance ,(find-class type))))))))
 
 (defun type-default-value (type)
   (handler-case (lisp-type-default-value (lisp-type type))
