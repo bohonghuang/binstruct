@@ -17,3 +17,7 @@
   (declare (ignore args))
   `(emitter-output-byte ,*output* (char-code ,*value*)))
 
+(defmethod expand-writer-type-expr ((name (eql 'string-right-trim)) &rest args)
+  (destructuring-bind (type &optional (char-bag ''(#\Nul))) (reverse args)
+    (with-gensyms (reference)
+      (let ((,reference ,(type-default-value type)))))))
