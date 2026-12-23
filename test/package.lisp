@@ -225,6 +225,21 @@
     (#(#x41 #xC3 #xA9 #xE4 #xB8 #x96 #xF0 #x9F #x98 #x80)
       (make-character-struct :a #\A :b #\é :c #\世 :d #\😀))))
 
+(defbinstruct string-right-trim-struct (length)
+  (base #.(coerce "" 'simple-base-string) :type (string-right-trim (simple-base-string length)))
+  (utf-8 "" :type (string-right-trim "é!" (simple-string length))))
+
+(define-test string-right-trim :parent suite
+  (is-rw-equalp (string-right-trim-struct 4)
+    (#(65 0 66 0 #xe4 #xb8 #x96 #xc3 #xa9 #xc3 #xa9 #xc3 #xa9)
+      (make-string-right-trim-struct
+       :base (map 'simple-base-string #'code-char '(65 0 66))
+       :utf-8 "世"))
+    (#(65 0 66 0 #xe4 #xb8 #x96 #xc3 #xa9 #x21 #xc3 #xa9)
+      (make-string-right-trim-struct
+       :base (map 'simple-base-string #'code-char '(65 0 66))
+       :utf-8 "世"))))
+
 (defun float= (a b)
   (etypecase (cons a b)
     ((cons single-float single-float)

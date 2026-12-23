@@ -7,7 +7,7 @@
   :homepage "https://github.com/bohonghuang/binstruct"
   :bug-tracker "https://github.com/bohonghuang/binstruct/issues"
   :source-control (:git "https://github.com/bohonghuang/binstruct.git")
-  :depends-on (#:alexandria #:float-features #:parsonic)
+  :depends-on (#:alexandria #:float-features #:parsonic #:trivial-gray-streams)
   :pathname "src/"
   :components ((:file "package")
                (:file "common" :depends-on ("package"))
@@ -50,7 +50,11 @@
                                            (:module "utf-8"
                                             :components ((:file "reader")
                                                          (:file "writer"))
-                                            :depends-on ("base"))))
+                                            :depends-on ("base"))
+                                           (:module "trim"
+                                            :components ((:file "reader")
+                                                         (:file "writer"))
+                                            :depends-on ("base" "utf-8"))))
                              (:module "map"
                               :components ((:file "reader")
                                            (:file "writer")
