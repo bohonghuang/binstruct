@@ -32,7 +32,7 @@
         :finally (assert nil)))
 
 (defmethod expand-writer-type-expr ((name (eql 'string-right-trim)) &rest args)
-  (destructuring-bind (type &optional (char-bag ''(#\Nul))) (reverse args)
+  (destructuring-bind (type &optional (char-bag ''(#\Nul))) args
     (with-gensyms (encode string bytes byte stream)
       `(progn
          ,(finish-writer-partial-byte)

@@ -227,7 +227,7 @@
 
 (defbinstruct string-right-trim-struct (length)
   (base #.(coerce "" 'simple-base-string) :type (string-right-trim (simple-base-string length)))
-  (utf-8 "" :type (string-right-trim "é!" (simple-string length))))
+  (utf-8 "" :type (string-right-trim (simple-string length) "é!")))
 
 (define-test string-right-trim :parent suite
   (is-rw-equalp (string-right-trim-struct 4)
