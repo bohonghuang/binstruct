@@ -4,7 +4,7 @@
 (defconstant +input-type-array-unsigned-byte-8+ (intern (princ-to-string '(array (unsigned-byte 8) (*)))))
 
 (defgeneric input-read-sequence/compile (input length)
-  (:method ((input (eql parsonic::+input-type-simple-array-unsigned-byte-8+)) length)
+  (:method ((input #1=(eql '#.(or (find-symbol (princ-to-string '(simple-array (unsigned-byte 8) (*))) :parsonic) (assert nil)))) length)
     (once-only (length)
       (with-gensyms (index)
         `(let ((,index (+ ,parsonic::*input-index* ,length)))
@@ -12,7 +12,7 @@
                (prog1 (subseq ,input ,parsonic::*input-index* ,index)
                  (setf ,parsonic::*input-index* ,index))
                parsonic::+input-eof+)))))
-  (:method ((input (eql parsonic::+input-type-simple-array-unsigned-byte-8+)) (length (eql +input-type-array-unsigned-byte-8+)))
+  (:method ((input #1#) (length (eql +input-type-array-unsigned-byte-8+)))
     (once-only (length)
       (with-gensyms (index)
         `(let ((,index (+ ,parsonic::*input-index* ,length)))
