@@ -24,6 +24,40 @@
   (funcall output #.(make-array 0 :element-type '(unsigned-byte 8)) position)
   position)
 
+(defclass emitter-output-stream (trivial-gray-streams:fundamental-binary-output-stream)
+  ((output :initarg :output :type emitter-output)))
+
+(defun emitter-output-stream (output)
+  (make-instance 'emitter-output-stream :output output))
+
+(defmethod trivial-gray-streams::stream-element-type ((stream emitter-output-stream))
+  '(unsigned-byte 8))
+
+(defmethod trivial-gray-streams:stream-file-position ((stream emitter-output-stream))
+  (emitter-output-position (slot-value stream 'output)))
+
+(defmethod (setf trivial-gray-streams:stream-file-position) (position (stream emitter-output-stream))
+  (setf (emitter-output-position (slot-value stream 'output)) position))
+
+(defmethod trivial-gray-streams:stream-write-byte ((stream emitter-output-stream) byte)
+  (emitter-output-byte (slot-value stream 'output) byte)
+  byte)
+
+(defmethod trivial-gray-streams:stream-write-sequence ((stream emitter-output-stream) sequence start end &key)
+  (let ((output (slot-value stream 'output))
+        (start (or start 0))
+        (end (or end (length sequence))))
+    (typecase sequence
+      ((simple-array (unsigned-byte 8) (*))
+       (when (and (zerop start) (= end (length sequence)))
+         (return-from trivial-gray-streams:stream-write-sequence (funcall output sequence)))))
+    (reduce
+     (lambda (output byte)
+       (emitter-output-byte output byte)
+       output)
+     sequence :start start :end end :initial-value output))
+  sequence)
+
 (defun stream-emitter-output (stream)
   (lambda (data &optional position)
     (if position

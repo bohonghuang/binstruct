@@ -42,6 +42,10 @@
                                            (:file "reader-optimize" :depends-on ("reader"))
                                            (:file "writer"))
                               :depends-on ("default"))
+                             (:module "stream"
+                              :components ((:file "reader")
+                                           (:file "writer" :depends-on ("reader")))
+                              :depends-on ("array"))
                              (:module "string"
                               :depends-on ("integer")
                               :components ((:module "base"

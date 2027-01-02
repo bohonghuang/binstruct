@@ -1,5 +1,5 @@
 (defpackage binstruct.test
-  (:import-from #:alexandria #:with-gensyms #:once-only #:rcurry)
+  (:import-from #:alexandria #:with-gensyms #:once-only #:rcurry #:read-stream-content-into-byte-vector)
   (:use #:cl #:parachute #:parsonic #:binstruct))
 
 (in-package #:binstruct.test)
@@ -49,6 +49,25 @@
 
 (defmacro is-rw-equalp (struct &body tests)
   `(is-rw equalp ,struct . ,tests))
+
+(defbinstruct bounded-stream-struct ()
+  (size 0 :type (unsigned-byte 8))
+  (data #() :type (map (stream (simple-array (unsigned-byte 8) (size)))
+                       #'read-stream-content-into-byte-vector
+                       #'flex:make-in-memory-input-stream))
+  (suffix 0 :type (unsigned-byte 8)))
+
+(defbinstruct unbounded-stream-struct ()
+  (prefix 0 :type (unsigned-byte 8))
+  (data #() :type (map (stream (simple-array (unsigned-byte 8) (*)))
+                       #'read-stream-content-into-byte-vector
+                       #'flex:make-in-memory-input-stream)))
+
+(define-test stream-fields :parent suite
+  (is-rw-equalp (bounded-stream-struct)
+    (#(2 10 20 30) (make-bounded-stream-struct :size 2 :data #(10 20) :suffix 30)))
+  (is-rw-equalp (unbounded-stream-struct)
+    (#(10 0 20) (make-unbounded-stream-struct :prefix 10 :data #(0 20)))))
 
 (defbinstruct basic-struct ()
   (a 0 :type (unsigned-byte 8))
